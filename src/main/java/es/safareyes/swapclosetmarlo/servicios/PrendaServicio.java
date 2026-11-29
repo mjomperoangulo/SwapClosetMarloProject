@@ -234,6 +234,13 @@ public class PrendaServicio {
             LocalDate desde,
             LocalDate hasta) {
 
+        if (desde == null || hasta == null || desde.isAfter(hasta)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "El rango de fechas no es válido"
+            );
+        }
+
         List<ActividadInformeView> resultados =
                 iPrendaRepository.consultarActividadPorCategoriaYMes(desde, hasta);
 

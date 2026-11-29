@@ -38,7 +38,7 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioServicio.create(dto));
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/me")
     public ResponseEntity<UsuarioDTO> update(
             @RequestParam Integer id,
             @RequestBody UsuarioDTO dto) {
