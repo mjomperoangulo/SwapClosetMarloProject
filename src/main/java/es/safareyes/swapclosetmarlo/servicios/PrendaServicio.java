@@ -1,20 +1,22 @@
 
 package es.safareyes.swapclosetmarlo.servicios;
 
+import es.safareyes.swapclosetmarlo.dtos.PrendaDetalleDTO;
 import es.safareyes.swapclosetmarlo.dtos.PrendaRequestDTO;
+import es.safareyes.swapclosetmarlo.errores.PrendaNoAutorizada;
 import es.safareyes.swapclosetmarlo.errores.PrendaNoEncontrada;
 import es.safareyes.swapclosetmarlo.mappers.PrendaMapper;
-import es.safareyes.swapclosetmarlo.modelos.Categoria;
-import es.safareyes.swapclosetmarlo.modelos.Estado;
-import es.safareyes.swapclosetmarlo.modelos.Perfil;
-import es.safareyes.swapclosetmarlo.modelos.Prenda;
-import es.safareyes.swapclosetmarlo.repositorios.ICategoriaRepository;
-import es.safareyes.swapclosetmarlo.repositorios.IPerfilRepository;
-import es.safareyes.swapclosetmarlo.repositorios.IPrendaRepository;
+import es.safareyes.swapclosetmarlo.modelos.*;
+import es.safareyes.swapclosetmarlo.repositorios.*;
 
-import es.safareyes.swapclosetmarlo.repositorios.ISolicitudesRepository;
+import org.springframework.data.domain.Page;
+
+import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.List;
 
@@ -27,16 +29,18 @@ public class PrendaServicio {
     private final ICategoriaRepository iCategoriaRepository;
     private final PrendaMapper prendaMapper;
     private final ISolicitudesRepository iSolicitudesRepository;
+    private final IValoracionesRepository iValoracionesRepository;
 
 
     public PrendaServicio(
             IPrendaRepository iPrendaRepository, IPerfilRepository iPerfilRepository, ICategoriaRepository iCategoriaRepository,
-            PrendaMapper prendaMapper, ISolicitudesRepository iSolicitudesRepository) {
+            PrendaMapper prendaMapper, ISolicitudesRepository iSolicitudesRepository, IValoracionesRepository iValoracionesRepository) {
         this.iPrendaRepository = iPrendaRepository;
         this.iPerfilRepository = iPerfilRepository;
         this.iCategoriaRepository = iCategoriaRepository;
         this.prendaMapper = prendaMapper;
         this.iSolicitudesRepository = iSolicitudesRepository;
+        this.iValoracionesRepository = iValoracionesRepository;
     }
 
     // Obtener todas las prendas
@@ -56,6 +60,36 @@ public class PrendaServicio {
                 ));
 
         return prendaMapper.toDTO(prenda);
+    }
+
+    public PrendaDetalleDTO getDetalleById(Integer id) {
+
+        Prenda prenda = iPrendaRepository.findDetalleById(id);
+
+        if (prenda == null || prenda.getEstado() == Estado.Retirada) {
+            throw new PrendaNoEncontrada(
+                    "No existe una prenda con ID: " + id
+            );
+        }
+
+        PrendaDetalleDTO dto = prendaMapper.toDetalleDTO(prenda);
+
+        List<Valoraciones> valoraciones =
+                iValoracionesRepository.findByValorado_Id(
+                        prenda.getPerfil().getId()
+                );
+
+        if (!valoraciones.isEmpty()) {
+
+            double media = valoraciones.stream()
+                    .mapToInt(Valoraciones::getEstrellitas)
+                    .average()
+                    .orElse(0);
+
+            dto.getPropietario().setReputacion(media);
+        }
+
+        return dto;
     }
 
     // Crear una prenda
@@ -84,12 +118,18 @@ public class PrendaServicio {
     // Actualizar una prenda
     @Transactional
     public PrendaRequestDTO update(
-            Integer id, PrendaRequestDTO dto) {
+            Integer id,Integer idPerfil, PrendaRequestDTO dto) {
 
         Prenda prenda = iPrendaRepository.findById(id)
                 .orElseThrow(() -> new PrendaNoEncontrada(
                         "No existe una prenda con ID: " + id
                 ));
+
+        if (!prenda.getPerfil().getId().equals(idPerfil)) {
+            throw new PrendaNoAutorizada("No puedes modificar una prenda que no es tuya");
+        }
+
+
 
         prenda.setNombre(dto.getNombre());
         prenda.setTalla(dto.getTalla());
@@ -104,11 +144,24 @@ public class PrendaServicio {
 
     // Eliminar una prenda RN-10
     @Transactional
-    public void delete(Integer id) {
-        Prenda prenda = iPrendaRepository.findById(id).orElseThrow(() -> new PrendaNoEncontrada("No existe una prenda con ID: " + id));
+    public void delete(Integer id, Integer idPerfil) {
 
+        Prenda prenda = iPrendaRepository.findById(id)
+                .orElseThrow(() -> new PrendaNoEncontrada(
+                        "No existe una prenda con ID: " + id
+                ));
+
+        // Comprobar que la prenda tiene que pertenecer al perfil
+        if (!prenda.getPerfil().getId().equals(idPerfil)) {
+            throw new PrendaNoAutorizada(
+                    "No puedes retirar una prenda que no es tuya"
+            );
+        }
+
+        // Borrado con baja logica, cambia el estado pero no lo borra del todo
         prenda.setEstado(Estado.Retirada);
 
+        // Cancelar solicitudes pendientes
         iSolicitudesRepository.cancelarSolicitudesPendientes(id);
 
         iPrendaRepository.save(prenda);
@@ -117,8 +170,25 @@ public class PrendaServicio {
 
 
 
+    public Page<PrendaTarjetaView> buscarPrendas(
+            Integer idCategoria,
+            String talla,
+            Estado estado,
+            Integer idEstilo,
+            String ciudad,
+            Integer tipo,
+            Pageable pageable) {
 
-
+        return iPrendaRepository.buscarPrendas(
+                idCategoria,
+                talla,
+                estado,
+                idEstilo,
+                ciudad,
+                tipo,
+                pageable
+        );
+    }
 
 
 

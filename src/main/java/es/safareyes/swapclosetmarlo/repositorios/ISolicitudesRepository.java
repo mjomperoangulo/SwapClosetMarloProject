@@ -10,22 +10,30 @@ import java.util.List;
 
 public interface ISolicitudesRepository extends JpaRepository<Solicitudes,Integer> {
 
-    @Query("""
-        SELECT s
-        FROM Solicitudes s
-        WHERE s.emisor.id = :idPerfil
-    """)
-    List<Solicitudes> buscarSolicitudesEnviadas(
-            @Param("idPerfil") Integer idPerfil
-    );
+
+
 
     @Query("""
-        SELECT s
-        FROM Solicitudes s
-        WHERE s.receptor.id = :idPerfil
-    """)
+    SELECT s
+    FROM Solicitudes s
+    WHERE s.emisor.id = :idPerfil
+    AND (:estado IS NULL OR CAST(s.estadoSolicitud AS string) = :estado)
+""")
+    List<Solicitudes> buscarSolicitudesEnviadas(
+            @Param("idPerfil") Integer idPerfil,
+            @Param("estado") String estado
+    );
+
+
+    @Query("""
+    SELECT s
+    FROM Solicitudes s
+    WHERE s.receptor.id = :idPerfil
+    AND (:estado IS NULL OR CAST(s.estadoSolicitud AS string) = :estado)
+""")
     List<Solicitudes> buscarSolicitudesRecibidas(
-            @Param("idPerfil") Integer idPerfil
+            @Param("idPerfil") Integer idPerfil,
+            @Param("estado") String estado
     );
 
 
@@ -88,9 +96,25 @@ public interface ISolicitudesRepository extends JpaRepository<Solicitudes,Intege
 
 
 
+    @Modifying
+    @Query(value = """
+    UPDATE swapcloset.solicitudes
+    SET estado = 'Rechazado'
+    WHERE id = :idSolicitud
+    """, nativeQuery = true)
+    void rechazarSolicitud(@Param("idSolicitud") Integer idSolicitud);
 
-
-
+    @Query(value = """
+    SELECT s.*
+    FROM swapcloset.solicitudes s
+    JOIN swapcloset.se_relaciona sr
+        ON sr.id_solicitud = s.id
+    WHERE sr.id_prenda = :idPrenda
+    AND s.estado = 'Pendiente'
+    """, nativeQuery = true)
+    List<Solicitudes> buscarSolicitudesPendientes(
+            @Param("idPrenda") Integer idPrenda
+    );
 
 
 

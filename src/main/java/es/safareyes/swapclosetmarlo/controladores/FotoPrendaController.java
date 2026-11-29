@@ -3,6 +3,7 @@ package es.safareyes.swapclosetmarlo.controladores;
 import es.safareyes.swapclosetmarlo.dtos.FotoPrendaResponseDTO;
 import es.safareyes.swapclosetmarlo.modelos.FotoPrenda;
 import es.safareyes.swapclosetmarlo.servicios.FotoPrendaServicio;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class FotoPrendaController {
     }
 
     @PostMapping
-    public void guardarFoto(@RequestParam Integer idPrenda,
+    public void guardarFoto(@Valid @RequestParam Integer idPrenda,
                             @RequestBody FotoPrenda foto) {
         fotoPrendaServicio.guardarFotoPrenda(idPrenda, foto.getUrl());
     }

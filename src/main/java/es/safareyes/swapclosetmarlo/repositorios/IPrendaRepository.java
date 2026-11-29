@@ -62,14 +62,12 @@ public interface IPrendaRepository extends JpaRepository<Prenda, Integer>, JpaSp
 
     //Segunda consulta
     @Query("""
-    SELECT DISTINCT p
-    FROM Prenda p
-    LEFT JOIN FETCH p.fotos
-    JOIN FETCH p.perfil perfil
-    LEFT JOIN FETCH perfil.solicitudes solicitud
-    LEFT JOIN FETCH solicitud.valoracion
-    WHERE p.id = :id
-    """)
+        SELECT DISTINCT p
+        FROM Prenda p
+        LEFT JOIN FETCH p.fotos
+        JOIN FETCH p.perfil
+        WHERE p.id = :id
+        """)
     Prenda findDetalleById(@Param("id") Integer id);
     //2 consulta
     Prenda findPrendaById(Integer id);
@@ -82,14 +80,14 @@ public interface IPrendaRepository extends JpaRepository<Prenda, Integer>, JpaSp
 
     //Es una proyeccion es lo que yo he entendido
     @Query("""
-    SELECT p.categoria.nombre as nombreCategoria, COUNT(p) as numeroPrendas
-    FROM Prenda p
-    WHERE p.estado = :estado
-    GROUP BY p.categoria.id, p.categoria.nombre
+    SELECT c.id AS idCategoria,
+           c.nombre AS nombreCategoria,
+           COUNT(p) AS numeroPrendas
+    FROM Categoria c
+    LEFT JOIN Prenda p ON p.categoria = c AND p.estado = :estado
+    GROUP BY c.id, c.nombre
     """)
-    List<PrendasPorCategorias> contarPrendasDisponiblesPorCategoria(
-            @Param("estado") Estado estado
-    );
+    List<PrendasPorCategorias> contarPrendasDisponiblesPorCategoria(@Param("estado") Estado estado);
     List<Prenda> findByPerfil_Id(Integer idPerfil);
 
 
@@ -126,7 +124,51 @@ public interface IPrendaRepository extends JpaRepository<Prenda, Integer>, JpaSp
     List<EstadisticaCategoriaMes> contarOperacionesPorCategoriaYMes();
 
 
+    @Query(value = """
+    SELECT p.*
+    FROM swapcloset.prenda p
+    JOIN swapcloset.se_relaciona sr
+        ON sr.id_prenda = p.id
+    WHERE sr.id_solicitud = :idSolicitud
+    """, nativeQuery = true)
+    List<Prenda> buscarPrendasPorSolicitud(
+            @Param("idSolicitud") Integer idSolicitud
+    );
 
+
+    @Query("""
+    SELECT DISTINCT
+        p.id AS id,
+        p.nombre AS nombre,
+        p.talla AS talla,
+        p.marca AS marca,
+        p.tipo AS tipo,
+        p.estado AS estado,
+        p.fechaPublicacion AS fechaPublicacion
+    FROM Prenda p
+    JOIN p.perfil perfil
+    LEFT JOIN perfil.estilos estilo
+    WHERE p.estado <> es.safareyes.swapclosetmarlo.modelos.Estado.Borrador
+      AND p.estado <> es.safareyes.swapclosetmarlo.modelos.Estado.Retirada
+      AND (:idCategoria IS NULL OR p.categoria.id = :idCategoria)
+      AND (:talla IS NULL OR p.talla = :talla)
+      AND (:estado IS NULL OR p.estado = :estado)
+      AND (:idEstilo IS NULL OR estilo.id = :idEstilo)
+      AND (:ciudad IS NULL OR perfil.ciudad = :ciudad)
+      AND (:tipo IS NULL OR p.tipo = :tipo)
+    """)
+    Page<PrendaTarjetaView> buscarPrendas(
+            @Param("idCategoria") Integer idCategoria,
+            @Param("talla") String talla,
+            @Param("estado") Estado estado,
+            @Param("idEstilo") Integer idEstilo,
+            @Param("ciudad") String ciudad,
+            @Param("tipo") Integer tipo,
+            Pageable pageable
+    );
+
+
+    List<Prenda> findByPerfil_IdAndEstadoNotIn(Integer idPerfil, List<Estado> estados);
 
 
 

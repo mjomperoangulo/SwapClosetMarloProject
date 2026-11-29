@@ -8,6 +8,8 @@ import org.springframework.data.repository.query.Param;
 
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 public interface IMensajesRepository extends JpaRepository<Mensajes, Integer> {
 
     @Query("""
@@ -30,6 +32,9 @@ public interface IMensajesRepository extends JpaRepository<Mensajes, Integer> {
             @Param("idSolicitud") Integer idSolicitud,
             Pageable pageable
     );
+
+
+    List<Mensajes> findBySolicitud_Id(Integer idSolicitud);
 
 
 

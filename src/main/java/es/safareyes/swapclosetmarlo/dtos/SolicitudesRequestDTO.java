@@ -16,7 +16,6 @@ public class SolicitudesRequestDTO {
 
     private Date fechafin;
 
-    @Pattern(regexp = "Aceptado|Rechazado|Pendiente|Completada|Finalizada", message = "El estado de la solicitud no es válido")
     private estadoSolicitud estadoSolicitud;
 
     private Integer idPrendaOfrecida;

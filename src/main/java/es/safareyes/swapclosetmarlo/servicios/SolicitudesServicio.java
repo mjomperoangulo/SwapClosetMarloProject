@@ -35,11 +35,22 @@ public class SolicitudesServicio {
         this.iPerfilRepository = iPerfilRepository;
     }
 
-    // Obtener todas las solicitudes
-    public List<SolicitudesRequestDTO> getAll() {
-        return solicitudesMapper.toDtoList(
-                iSolicitudesRepository.findAll()
-        );
+    // Obtener todas las solicitudes (Endpoint 11)
+    public List<SolicitudesRequestDTO> getAll(String bandeja, String estado, Integer idPerfil) {
+
+        List<Solicitudes> resultados;
+
+        if (bandeja.equalsIgnoreCase("enviadas")) {
+            resultados = iSolicitudesRepository.buscarSolicitudesEnviadas(idPerfil, estado);
+
+        } else if (bandeja.equalsIgnoreCase("recibidas")) {
+            resultados = iSolicitudesRepository.buscarSolicitudesRecibidas(idPerfil, estado);
+
+        } else {
+            throw new SolicitudNoValida("La bandeja debe ser enviadas o recibidas");
+        }
+
+        return solicitudesMapper.toDtoList(resultados);
     }
 
     // Obtener una solicitud por ID
@@ -160,7 +171,11 @@ public class SolicitudesServicio {
         Solicitudes guardada = iSolicitudesRepository.save(solicitud);
 
         iSolicitudesRepository.relacionarPrenda(idPrenda, guardada.getId());
+
+        System.out.println("Solicitud creada: " + guardada.getId());
+        System.out.println("Prenda relacionada: " + idPrenda);
         if(prenda.getTipo() == 1){
+            System.out.println("Prenda ofrecida relacionada: " + dto.getIdPrendaOfrecida());
             iSolicitudesRepository.relacionarPrenda(dto.getIdPrendaOfrecida(), guardada.getId());
         }
 
@@ -169,22 +184,90 @@ public class SolicitudesServicio {
 
     }
 
-    // Actualizar una solicitud
+    // Actualizar una solicitud (RN-07)
     @Transactional
     public SolicitudesRequestDTO update(
             Integer id, SolicitudesRequestDTO dto) {
+
+
 
         Solicitudes solicitud = iSolicitudesRepository.findById(id)
                 .orElseThrow(() -> new SolicitudesNoEncontrada(
                         "No existe una solicitud con ID: " + id
                 ));
 
+        if (dto.getEstadoSolicitud() == estadoSolicitud.finalizada
+                && solicitud.getEstadoSolicitud() != estadoSolicitud.Aceptado) {
+
+            throw new SolicitudNoValida(
+                    "Solo se pueden finalizar solicitudes aceptadas"
+            );
+        }
+
         solicitud.setFechainicio(dto.getFechainicio());
         solicitud.setFechafin(dto.getFechafin());
         solicitud.setEstadoSolicitud(dto.getEstadoSolicitud());
 
-        Solicitudes actualizada =
-                iSolicitudesRepository.save(solicitud);
+
+        if(dto.getEstadoSolicitud() == estadoSolicitud.Aceptado){
+            List<Prenda> prendas = iPrendaRepository.buscarPrendasPorSolicitud(id);
+
+
+            for(Prenda p : prendas){
+
+
+                List<Solicitudes> pendientes = iSolicitudesRepository.buscarSolicitudesPendientes(p.getId());
+
+                if (p.getTipo() == 1) {
+                    p.setEstado(Estado.Reservada);
+                } else if (p.getTipo() == 2) {
+                    p.setEstado(Estado.prestada);
+                }
+
+                iPrendaRepository.save(p);
+
+                for(Solicitudes s : pendientes){
+                    if(!s.getId().equals(id)){
+                        s.setEstadoSolicitud(estadoSolicitud.Rechazado);
+                        iSolicitudesRepository.save(s);
+                    }
+                }
+
+
+            }
+
+
+
+
+
+
+
+
+
+
+        }else if(dto.getEstadoSolicitud() == estadoSolicitud.finalizada){
+            List<Prenda> prendas = iPrendaRepository.buscarPrendasPorSolicitud(id);
+
+            for(Prenda p : prendas){
+                if(p.getTipo() == 1){
+                    //La prenda que se ha solicitado pasa al emisor, basicamente cuando acaba el intercambio cambia de propietarios ambas cosas
+                    if (p.getPerfil().getId().equals(solicitud.getReceptor().getId())) {
+                        p.setPerfil(solicitud.getEmisor());
+                    }
+
+                    else if (p.getPerfil().getId().equals(solicitud.getEmisor().getId())) {
+                        p.setPerfil(solicitud.getReceptor());
+                    }
+                }
+
+                p.setEstado(Estado.disponible);
+
+                iPrendaRepository.save(p);
+
+            }
+        }
+
+        Solicitudes actualizada = iSolicitudesRepository.save(solicitud);
 
         return solicitudesMapper.toDto(actualizada);
     }

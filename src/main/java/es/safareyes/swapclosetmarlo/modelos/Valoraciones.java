@@ -27,7 +27,15 @@ public class Valoraciones {
     private Date fecha;
 
     @Getter
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "id_solicitud")
     private Solicitudes solicitud;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_perfil_valorador")
+    private Perfil valorador;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_perfil_valorado")
+    private Perfil valorado;
 }

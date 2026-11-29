@@ -4,6 +4,8 @@ package es.safareyes.swapclosetmarlo.controladores;
 import es.safareyes.swapclosetmarlo.dtos.MensajesRequestDTO;
 import es.safareyes.swapclosetmarlo.servicios.MensajesServicio;
 
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/mensajes")
+@RequestMapping("/api/solicitud")
 public class MensajesController {
 
     private final MensajesServicio mensajesServicio;
@@ -26,7 +28,19 @@ public class MensajesController {
         return ResponseEntity.ok(mensajesServicio.getAll());
     }
 
+    @GetMapping("/{idSolicitud}/mensajes")
+    public ResponseEntity<Page<MensajesRequestDTO>> getAllSolicitud(
+            @PathVariable Integer idSolicitud,
+            @RequestParam Integer idPerfil,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "10") int tamanio) {
+
+        return ResponseEntity.ok(
+                mensajesServicio.getBySolicitud(idSolicitud, idPerfil, pagina, tamanio)
+        );
+    }
     // Obtener un mensaje por ID
+
     @GetMapping("/{id}")
     public ResponseEntity<MensajesRequestDTO> getById(
             @PathVariable Integer id) {
@@ -34,18 +48,20 @@ public class MensajesController {
     }
 
     // Crear un mensaje
-    @PostMapping
+    @PostMapping("/{idSolicitud}/mensajes")
     public ResponseEntity<MensajesRequestDTO> create(
-            @RequestBody MensajesRequestDTO dto) {
+            @Valid @RequestBody MensajesRequestDTO dto,
+            @PathVariable Integer idSolicitud,
+            @RequestParam Integer idPerfil) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(mensajesServicio.create(dto));
+                .body(mensajesServicio.create(dto,idSolicitud, idPerfil));
     }
 
     // Actualizar un mensaje
-    @PutMapping("/{id}")
+    @PutMapping("{id}")
     public ResponseEntity<MensajesRequestDTO> update(
             @PathVariable Integer id,
-            @RequestBody MensajesRequestDTO dto) {
+           @Valid @RequestBody MensajesRequestDTO dto) {
         return ResponseEntity.ok(
                 mensajesServicio.update(id, dto)
         );
@@ -57,4 +73,6 @@ public class MensajesController {
         mensajesServicio.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+
 }

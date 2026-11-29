@@ -1,18 +1,28 @@
 
 package es.safareyes.swapclosetmarlo.servicios;
 
+import es.safareyes.swapclosetmarlo.dtos.PerfilDetalleDTO;
+import es.safareyes.swapclosetmarlo.dtos.PerfilRecomendadoDTO;
 import es.safareyes.swapclosetmarlo.dtos.PerfilRequestDTO;
+import es.safareyes.swapclosetmarlo.dtos.PrendaPerfilDTO;
 import es.safareyes.swapclosetmarlo.mappers.PerfilMapper;
+import es.safareyes.swapclosetmarlo.modelos.Estado;
 import es.safareyes.swapclosetmarlo.modelos.Perfil;
+import es.safareyes.swapclosetmarlo.modelos.Prenda;
+import es.safareyes.swapclosetmarlo.modelos.Valoraciones;
 import es.safareyes.swapclosetmarlo.repositorios.IPerfilRepository;
 import es.safareyes.swapclosetmarlo.errores.PerfilNoEncontrado;
 
 
+import es.safareyes.swapclosetmarlo.repositorios.IPrendaRepository;
+import es.safareyes.swapclosetmarlo.repositorios.IValoracionesRepository;
+import es.safareyes.swapclosetmarlo.repositorios.PerfilRecomendado;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -21,12 +31,16 @@ public class PerfilServicio {
 
     private final IPerfilRepository iPerfilRepository;
     private final PerfilMapper perfilMapper;
+    private final IPrendaRepository iPrendaRepository;
+    private final IValoracionesRepository iValoracionesRepository;
 
     public PerfilServicio(
             IPerfilRepository iPerfilRepository,
-            PerfilMapper perfilMapper) {
+            PerfilMapper perfilMapper, IPrendaRepository iPrendaRepository, IValoracionesRepository iValoracionesRepository) {
         this.iPerfilRepository = iPerfilRepository;
         this.perfilMapper = perfilMapper;
+        this.iPrendaRepository = iPrendaRepository;
+        this.iValoracionesRepository = iValoracionesRepository;
     }
 
     // Obtener todos los perfiles
@@ -39,15 +53,45 @@ public class PerfilServicio {
 
     // Obtener un perfil por ID
 
-    public PerfilRequestDTO getById(Integer id) {
+    public PerfilDetalleDTO getById(Integer id) {
+
         Perfil perfil = iPerfilRepository.findById(id)
                 .orElseThrow(() -> new PerfilNoEncontrado(
                         "No existe un perfil con ID: " + id
                 ));
 
-        return perfilMapper.toDto(perfil);
-    }
+        PerfilDetalleDTO dto = perfilMapper.toDetalleDTO(perfil);
 
+        List<Prenda> prendas = iPrendaRepository.findByPerfil_IdAndEstadoNotIn(
+                id,
+                List.of(Estado.Borrador, Estado.Retirada)
+        );
+
+        List<PrendaPerfilDTO> listaPrendas = new ArrayList<>();
+
+        for (Prenda prenda : prendas) {
+            listaPrendas.add(perfilMapper.toPrendaPerfilDTO(prenda));
+        }
+
+        dto.setPrendas(listaPrendas);
+
+        List<Valoraciones> valoraciones =
+                iValoracionesRepository.findByValorado_Id(id);
+
+        double suma = 0;
+
+        for (Valoraciones valoracion : valoraciones) {
+            suma += valoracion.getEstrellitas();
+        }
+
+        if (!valoraciones.isEmpty()) {
+            dto.setReputacion(suma / valoraciones.size());
+        } else {
+            dto.setReputacion(0.0);
+        }
+
+        return dto;
+    }
 
     // Crear un perfil
     @Transactional
@@ -79,6 +123,31 @@ public class PerfilServicio {
         Perfil actualizado = iPerfilRepository.save(perfil);
 
         return perfilMapper.toDto(actualizado);
+    }
+
+    //Endpoint 9
+    public List<PerfilRecomendadoDTO> getPerfilesAfines(Integer idPerfil) {
+
+        List<PerfilRecomendado> resultados =
+                iPerfilRepository.buscarPerfilesRecomendados(idPerfil);
+
+        List<PerfilRecomendadoDTO> lista = new ArrayList<>();
+
+        for (PerfilRecomendado resultado : resultados) {
+
+            PerfilRecomendadoDTO dto = new PerfilRecomendadoDTO();
+
+            dto.setId(resultado.getId());
+            dto.setNombre(resultado.getNombre());
+            dto.setApellido1(resultado.getApellido1());
+            dto.setEstilosComunes(resultado.getEstilosComunes());
+            dto.setReputacionMedia(resultado.getReputacionMedia());
+            dto.setNumeroValoraciones(resultado.getNumeroValoraciones());
+
+            lista.add(dto);
+        }
+
+        return lista;
     }
 
 

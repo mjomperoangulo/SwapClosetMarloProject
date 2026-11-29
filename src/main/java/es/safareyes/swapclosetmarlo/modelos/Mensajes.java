@@ -21,6 +21,10 @@ public class Mensajes {
     @Column(name="contenido")
     private String contenido;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_solicitud")
+    private Solicitudes solicitud;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "envia",
@@ -38,6 +42,7 @@ public class Mensajes {
             inverseJoinColumns = @JoinColumn(name = "id_perfil")
     )
     private Set<Perfil> receptores = new HashSet<>();
+
 
 
 

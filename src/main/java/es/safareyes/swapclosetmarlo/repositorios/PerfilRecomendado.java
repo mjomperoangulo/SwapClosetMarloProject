@@ -11,4 +11,6 @@ public interface PerfilRecomendado {
 
     Double getReputacionMedia();
 
+    Long getNumeroValoraciones();
+
 }

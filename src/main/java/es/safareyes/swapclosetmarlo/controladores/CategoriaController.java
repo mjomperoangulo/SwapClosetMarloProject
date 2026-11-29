@@ -2,8 +2,10 @@
 package es.safareyes.swapclosetmarlo.controladores;
 
 import es.safareyes.swapclosetmarlo.dtos.CategoriaRequestDTO;
+import es.safareyes.swapclosetmarlo.dtos.CategoriasConPrendasDTO;
 import es.safareyes.swapclosetmarlo.servicios.CategoriaServicio;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,9 +22,9 @@ public class CategoriaController {
         this.categoriaServicio = categoriaServicio;
     }
 
-    // Obtener todas las categorías
+    // Obtener todas las categorías (Endpoint 6)
     @GetMapping
-    public ResponseEntity<List<CategoriaRequestDTO>> getAll() {
+    public ResponseEntity<List<CategoriasConPrendasDTO>> getAll() {
         return ResponseEntity.ok(categoriaServicio.getAll());
     }
 
@@ -36,7 +38,7 @@ public class CategoriaController {
     // Crear una categoría
     @PostMapping
     public ResponseEntity<CategoriaRequestDTO> create(
-            @RequestBody CategoriaRequestDTO dto) {
+            @Valid @RequestBody CategoriaRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(categoriaServicio.create(dto));
     }

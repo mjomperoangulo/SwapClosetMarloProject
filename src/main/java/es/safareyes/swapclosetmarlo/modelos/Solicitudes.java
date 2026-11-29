@@ -4,7 +4,7 @@ package es.safareyes.swapclosetmarlo.modelos;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-
+import java.util.List;
 import java.util.Date;
 
 @Entity
@@ -27,9 +27,12 @@ public class Solicitudes {
     @Column(name = "estado")
     private estadoSolicitud estadoSolicitud;
 
-    @Getter
-    @OneToOne(mappedBy = "solicitud")
-    private Valoraciones valoracion;
+
+    @OneToMany(mappedBy = "solicitud")
+    private List<Mensajes> mensajes;
+
+    @OneToMany(mappedBy = "solicitud")
+    private List<Valoraciones> valoraciones; // Esto permite que pueda tener en una solicitud varias valoraciones de distintos emisores
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_perfil_emisor")
@@ -38,6 +41,7 @@ public class Solicitudes {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_perfil_receptor")
     private Perfil receptor;
+
 
 
 

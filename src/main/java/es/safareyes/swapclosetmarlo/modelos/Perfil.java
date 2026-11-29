@@ -44,10 +44,6 @@ public class Perfil {
     private Set<Estilos> estilos = new HashSet<>();
 
 
-    @Getter
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_solicitud",referencedColumnName = "id")
-    private Solicitudes solicitudes;
 
 
 

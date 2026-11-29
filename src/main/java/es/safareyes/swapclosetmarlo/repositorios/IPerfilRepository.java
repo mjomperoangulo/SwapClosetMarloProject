@@ -30,22 +30,20 @@ public interface IPerfilRepository extends JpaRepository<Perfil, Integer> {
             GROUP BY ic.id_perfil
         ),
         reputaciones AS (
-            SELECT
-                p.id AS id_perfil,
-                AVG(v.estrellitas) AS reputacion_media
-            FROM swapcloset.perfil p
-            JOIN swapcloset.solicitudes s
-                ON s.id = p.id_solicitud
-            JOIN swapcloset.valoraciones v
-                ON v.id_solicitud = s.id
-            GROUP BY p.id
+       SELECT
+           v.id_perfil_valorado AS id_perfil,
+           AVG(v.estrellitas) AS reputacion_media,
+           COUNT(v.id) AS numero_valoraciones
+       FROM swapcloset.valoraciones v
+       GROUP BY v.id_perfil_valorado
         )
         SELECT
             p.id,
             p.nombre,
             p.apellido1,
             c.estilos_comunes,
-            ROUND(r.reputacion_media, 2) AS reputacion_media
+            ROUND(r.reputacion_media, 1) AS reputacion_media,
+            r.numero_valoraciones AS numero_valoraciones
         FROM coincidencias c
         JOIN swapcloset.perfil p
             ON p.id = c.id_perfil
@@ -59,9 +57,12 @@ public interface IPerfilRepository extends JpaRepository<Perfil, Integer> {
             @Param("idPerfil") Integer idPerfil);
 
 
-
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
 
 }
+
+
+
 
 //Usando Jpa Interfaz
 

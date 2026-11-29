@@ -178,7 +178,24 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
+    // Error de autorización de una prenda (403)
+    @ExceptionHandler(PrendaNoAutorizada.class)
+    public ResponseEntity<ErrorResponse> handlePrendaNoAutorizada(
+            PrendaNoAutorizada ex,
+            HttpServletRequest request) {
 
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.FORBIDDEN.value(),
+                "Acceso denegado",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(error);
+    }
 
 
 }

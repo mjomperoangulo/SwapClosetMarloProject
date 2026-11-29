@@ -2,14 +2,19 @@
 package es.safareyes.swapclosetmarlo.servicios;
 
 import es.safareyes.swapclosetmarlo.dtos.CategoriaRequestDTO;
+import es.safareyes.swapclosetmarlo.dtos.CategoriasConPrendasDTO;
 import es.safareyes.swapclosetmarlo.errores.CategoriaNoEncontrada;
 import es.safareyes.swapclosetmarlo.mappers.CategoriaMapper;
 import es.safareyes.swapclosetmarlo.modelos.Categoria;
+import es.safareyes.swapclosetmarlo.modelos.Estado;
 import es.safareyes.swapclosetmarlo.repositorios.ICategoriaRepository;
 
+import es.safareyes.swapclosetmarlo.repositorios.IPrendaRepository;
+import es.safareyes.swapclosetmarlo.repositorios.PrendasPorCategorias;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -18,19 +23,35 @@ public class CategoriaServicio {
 
     private final ICategoriaRepository iCategoriaRepository;
     private final CategoriaMapper categoriaMapper;
+    private final IPrendaRepository iPrendaRepository;
 
     public CategoriaServicio(
             ICategoriaRepository iCategoriaRepository,
-            CategoriaMapper categoriaMapper) {
+            CategoriaMapper categoriaMapper, IPrendaRepository iPrendaRepository) {
         this.iCategoriaRepository = iCategoriaRepository;
         this.categoriaMapper = categoriaMapper;
+        this.iPrendaRepository = iPrendaRepository;
     }
 
-    // Obtener todas las categorías
-    public List<CategoriaRequestDTO> getAll() {
-        return categoriaMapper.toDtoList(
-                iCategoriaRepository.findAll()
-        );
+    // Obtener todas las categorías (Endpoint 6)
+    public List<CategoriasConPrendasDTO> getAll() {
+
+        List<PrendasPorCategorias> resultados =
+                iPrendaRepository.contarPrendasDisponiblesPorCategoria(Estado.disponible);
+
+        List<CategoriasConPrendasDTO> lista = new ArrayList<>();
+
+        for (PrendasPorCategorias resultado : resultados) {
+            CategoriasConPrendasDTO dto = new CategoriasConPrendasDTO();
+
+            dto.setId(resultado.getIdCategoria());
+            dto.setNombre(resultado.getNombreCategoria());
+            dto.setNumeroPrendas(resultado.getNumeroPrendas());
+
+            lista.add(dto);
+        }
+
+        return lista;
     }
 
     // Obtener una categoría por ID

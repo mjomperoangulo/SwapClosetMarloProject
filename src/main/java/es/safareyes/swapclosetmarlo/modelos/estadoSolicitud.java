@@ -5,5 +5,7 @@ public enum estadoSolicitud {
     Rechazado,
     Pendiente,
     Completada,
-    finalizada
+    finalizada,
+    Cancelada,
+    Caducada
 }

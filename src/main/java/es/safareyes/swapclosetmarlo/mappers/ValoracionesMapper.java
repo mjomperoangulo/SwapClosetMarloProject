@@ -13,5 +13,9 @@ public interface ValoracionesMapper {
 
     Valoraciones toEntity(ValoracionesRequestDTO dto);
 
+
+
     List<ValoracionesRequestDTO> toDTOList(List<Valoraciones> valoraciones);
+
+
 }

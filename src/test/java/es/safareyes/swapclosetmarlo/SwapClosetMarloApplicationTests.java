@@ -31,6 +31,8 @@ class SwapClosetMarloApplicationTests {
     ISolicitudesRepository solicitudesRepository;
     @Autowired
     IMensajesRepository mensajesRepository;
+    @Autowired
+    IValoracionesRepository valoracionesRepository;
 
 
     //Primera consulta *FILTROS*
@@ -124,13 +126,13 @@ class SwapClosetMarloApplicationTests {
         System.out.println(prenda);
         System.out.println("Tiene estas fotos: " + prenda.getFotos().size());
 
-        System.out.println(
-                "Estrellitas: " +
-                        prenda.getPerfil()
-                                .getSolicitudes()
-                                .getValoracion()
-                                .getEstrellitas()
-        );
+        List<Valoraciones> valoraciones = valoracionesRepository.findByValorado_Id(prenda.getPerfil().getId());
+
+        System.out.println("Numero de valoraciones: " + valoraciones.size());
+
+        for(Valoraciones valoracion : valoraciones){
+            System.out.println("Estrellitas "+ valoracion.getEstrellitas());
+        }
     }
 
 
@@ -167,25 +169,18 @@ class SwapClosetMarloApplicationTests {
         System.out.println("Talla: " + perfil.getTalla());
         System.out.println("Estilos: " + perfil.getEstilos());
 
-        List<Prenda> prendas =
-                prendaRepository.findByPerfil_Id(perfil.getId());
+        List<Valoraciones> valoraciones =
+                valoracionesRepository.findByValorado_Id(perfil.getId());
 
-        for (Prenda prenda : prendas) {
-            System.out.println("Prenda: " + prenda.getNombre());
-            System.out.println("Talla de la prenda: " + prenda.getTalla());
-            System.out.println("Estado: " + prenda.getEstado());
-        }
-        System.out.println("Solicitud del perfil: "
-                + perfil.getSolicitudes());
+        System.out.println("Número de valoraciones: " + valoraciones.size());
 
-        if (perfil.getSolicitudes() != null
-                && perfil.getSolicitudes().getValoracion() != null) {
+        if (!valoraciones.isEmpty()) {
 
-            Integer estrellas = perfil.getSolicitudes()
-                    .getValoracion()
-                    .getEstrellitas();
+            double media = valoraciones.stream()
+                    .mapToInt(Valoraciones::getEstrellitas).average().orElse(0);
 
-            System.out.println("Reputación: " + estrellas + " / 5 ⭐");
+            System.out.println("Reputación: " +
+                    String.format("%.1f", media) + " / 5 ⭐");
 
         } else {
             System.out.println("Reputación: Sin valoraciones");
@@ -223,21 +218,21 @@ class SwapClosetMarloApplicationTests {
 
 
         //Sexta consulta get
-        @Test
-        void probarSolicitudesEnviadas() {
-            List<Solicitudes> solicitudes =
-                    solicitudesRepository.buscarSolicitudesEnviadas(1);
+//        @Test
+//        void probarSolicitudesEnviadas() {
+//            List<Solicitudes> solicitudes =
+//                    solicitudesRepository.buscarSolicitudesEnviadas(1);
+//
+//            System.out.println("Solicitudes enviadas: "+ solicitudes.size());
+//        }
 
-            System.out.println("Solicitudes enviadas: "+ solicitudes.size());
-        }
-
-        @Test
-        void probarSolicitudesRecibidas() {
-            List<Solicitudes> solicitudes =
-                    solicitudesRepository.buscarSolicitudesRecibidas(1);
-
-            System.out.println("Solicitudes recibidas: "+ solicitudes.size());
-        }
+//        @Test
+//        void probarSolicitudesRecibidas() {
+//            List<Solicitudes> solicitudes =
+//                    solicitudesRepository.buscarSolicitudesRecibidas(1);
+//
+//            System.out.println("Solicitudes recibidas: "+ solicitudes.size());
+//        }
 
 
         //Septima consulta get

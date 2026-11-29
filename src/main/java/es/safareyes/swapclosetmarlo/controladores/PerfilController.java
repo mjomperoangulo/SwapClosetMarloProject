@@ -1,9 +1,12 @@
 
 package es.safareyes.swapclosetmarlo.controladores;
 
+import es.safareyes.swapclosetmarlo.dtos.PerfilDetalleDTO;
+import es.safareyes.swapclosetmarlo.dtos.PerfilRecomendadoDTO;
 import es.safareyes.swapclosetmarlo.dtos.PerfilRequestDTO;
 import es.safareyes.swapclosetmarlo.servicios.PerfilServicio;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,24 +28,27 @@ public class PerfilController {
         return perfilServicio.getAll();
     }
 
-    // GET: obtener un perfil por ID
-    @GetMapping("/{id}")
-    public PerfilRequestDTO getById(@PathVariable Integer id) {
-        return perfilServicio.getById(id);
+    // GET: obtener un perfil por ID (Endpoint 9)
+    @GetMapping("/afines")
+    public List<PerfilRecomendadoDTO> getPerfilesAfines(
+            @RequestParam Integer idPerfil) {
+
+        return perfilServicio.getPerfilesAfines(idPerfil);
     }
 
     // POST: crear un perfil
     @PostMapping
+    @Valid
     @ResponseStatus(HttpStatus.CREATED)
     public PerfilRequestDTO create(
             @RequestBody PerfilRequestDTO dto) {
         return perfilServicio.create(dto);
     }
 
-    // PUT: actualizar un perfil
-    @PutMapping("/{id}")
+
+    @PutMapping("/me")
     public PerfilRequestDTO update(
-            @PathVariable Integer id,
+            @RequestParam Integer id,
             @RequestBody PerfilRequestDTO dto) {
         return perfilServicio.update(id, dto);
     }

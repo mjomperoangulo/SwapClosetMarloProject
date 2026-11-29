@@ -10,8 +10,7 @@ import java.util.Date;
 public class ValoracionesRequestDTO {
 
 
-    @NotBlank(message = "El comentario no puede estar vacio")
-    @Size(max = 200, message = "El nombre no puede pasarse de 200 caracteres")
+    @Size(max = 200, message = "El comentario no puede pasarse de 200 caracteres")
     private String comentario;
 
     @NotNull(message = "La puntuación es obligatoria")

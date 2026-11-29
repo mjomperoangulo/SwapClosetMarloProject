@@ -4,6 +4,7 @@ package es.safareyes.swapclosetmarlo.controladores;
 import es.safareyes.swapclosetmarlo.dtos.SolicitudesRequestDTO;
 import es.safareyes.swapclosetmarlo.servicios.SolicitudesServicio;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,9 +20,16 @@ public class SolicitudesController {
         this.solicitudesServicio = solicitudesServicio;
     }
 
+
     @GetMapping
-    public ResponseEntity<List<SolicitudesRequestDTO>> getAll() {
-        return ResponseEntity.ok(solicitudesServicio.getAll());
+    public ResponseEntity<List<SolicitudesRequestDTO>> getAll(
+            @RequestParam String bandeja,
+            @RequestParam Integer idPerfil,
+            @RequestParam(required = false) String estado) {
+
+        return ResponseEntity.ok(
+                solicitudesServicio.getAll(bandeja, estado, idPerfil)
+        );
     }
 
     @GetMapping("/{id}")
@@ -30,11 +38,14 @@ public class SolicitudesController {
         return ResponseEntity.ok(solicitudesServicio.getById(id));
     }
 
-    @PostMapping("/prenda/{idPrenda}/perfil/{idPerfil}")
+
+
+
+    @PostMapping
     public ResponseEntity<SolicitudesRequestDTO> create(
-            @PathVariable Integer idPrenda,
-            @PathVariable Integer idPerfil,
-            @RequestBody SolicitudesRequestDTO dto)  {
+            @RequestParam Integer idPrenda,
+            @RequestParam Integer idPerfil,
+            @Valid @RequestBody SolicitudesRequestDTO dto)  {
         return ResponseEntity.ok(solicitudesServicio.create(idPrenda,idPerfil,dto));
     }
 
@@ -50,4 +61,14 @@ public class SolicitudesController {
         solicitudesServicio.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<SolicitudesRequestDTO> updateEstado(
+            @PathVariable Integer id,
+            @RequestBody SolicitudesRequestDTO dto){
+        return ResponseEntity.ok(solicitudesServicio.update(id, dto));
+    }
+
+
+
 }
