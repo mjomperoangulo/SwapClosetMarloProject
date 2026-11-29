@@ -7,5 +7,6 @@ public enum estadoSolicitud {
     Completada,
     finalizada,
     Cancelada,
-    Caducada
+    Caducada,
+    Retrasada
 }

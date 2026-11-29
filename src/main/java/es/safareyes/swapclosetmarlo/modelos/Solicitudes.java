@@ -26,7 +26,8 @@ public class Solicitudes {
     @Enumerated(EnumType.STRING)
     @Column(name = "estado")
     private estadoSolicitud estadoSolicitud;
-
+    @Column(name = "fecha_creacion", insertable = false, updatable = false)
+    private Date fechaCreacion;
 
     @OneToMany(mappedBy = "solicitud")
     private List<Mensajes> mensajes;

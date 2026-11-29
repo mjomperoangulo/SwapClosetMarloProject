@@ -57,7 +57,43 @@ public interface IPerfilRepository extends JpaRepository<Perfil, Integer> {
             @Param("idPerfil") Integer idPerfil);
 
 
-    boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
+    boolean existsByEmailIgnoreCaseAndIdNot(String Email, Integer id);
+
+    @Query("SELECT COUNT(p) > 0 FROM Perfil p WHERE UPPER(p.Email) = UPPER(:email)")
+    boolean existeEmail(@Param("email") String email);
+
+
+    @Query("SELECT COUNT(p) > 0 FROM Perfil p WHERE UPPER(p.Email) = UPPER(:email) AND p.id <> :id")
+    boolean existeEmailDeOtroPerfil(@Param("email") String email, @Param("id") Integer id);
+
+
+
+
+
+    @Query("""
+    SELECT COUNT(p) > 0
+    FROM Perfil p
+    WHERE UPPER(p.nombre) = UPPER(:nombre)
+    AND p.id <> :id
+""")
+    boolean existeNombreDeOtroPerfil(String nombre, Integer id);
+
+    @Query("""
+    SELECT COUNT(p) > 0
+    FROM Perfil p
+    WHERE UPPER(p.nombre) = UPPER(:nombre)
+""")
+    boolean existeNombre(String nombre);
+
+
+
+
+
+
+
+
+
+
 
 }
 

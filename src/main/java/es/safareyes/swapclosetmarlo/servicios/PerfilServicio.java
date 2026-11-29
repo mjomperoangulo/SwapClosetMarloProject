@@ -6,17 +6,11 @@ import es.safareyes.swapclosetmarlo.dtos.PerfilRecomendadoDTO;
 import es.safareyes.swapclosetmarlo.dtos.PerfilRequestDTO;
 import es.safareyes.swapclosetmarlo.dtos.PrendaPerfilDTO;
 import es.safareyes.swapclosetmarlo.mappers.PerfilMapper;
-import es.safareyes.swapclosetmarlo.modelos.Estado;
-import es.safareyes.swapclosetmarlo.modelos.Perfil;
-import es.safareyes.swapclosetmarlo.modelos.Prenda;
-import es.safareyes.swapclosetmarlo.modelos.Valoraciones;
-import es.safareyes.swapclosetmarlo.repositorios.IPerfilRepository;
+import es.safareyes.swapclosetmarlo.modelos.*;
+import es.safareyes.swapclosetmarlo.repositorios.*;
 import es.safareyes.swapclosetmarlo.errores.PerfilNoEncontrado;
 
 
-import es.safareyes.swapclosetmarlo.repositorios.IPrendaRepository;
-import es.safareyes.swapclosetmarlo.repositorios.IValoracionesRepository;
-import es.safareyes.swapclosetmarlo.repositorios.PerfilRecomendado;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,14 +27,16 @@ public class PerfilServicio {
     private final PerfilMapper perfilMapper;
     private final IPrendaRepository iPrendaRepository;
     private final IValoracionesRepository iValoracionesRepository;
+    private final IEstilosRepository iEstilosRepository;
 
     public PerfilServicio(
             IPerfilRepository iPerfilRepository,
-            PerfilMapper perfilMapper, IPrendaRepository iPrendaRepository, IValoracionesRepository iValoracionesRepository) {
+            PerfilMapper perfilMapper, IPrendaRepository iPrendaRepository, IValoracionesRepository iValoracionesRepository, IEstilosRepository iEstilosRepository) {
         this.iPerfilRepository = iPerfilRepository;
         this.perfilMapper = perfilMapper;
         this.iPrendaRepository = iPrendaRepository;
         this.iValoracionesRepository = iValoracionesRepository;
+        this.iEstilosRepository = iEstilosRepository;
     }
 
     // Obtener todos los perfiles
@@ -96,7 +92,47 @@ public class PerfilServicio {
     // Crear un perfil
     @Transactional
     public PerfilRequestDTO create(PerfilRequestDTO dto) {
+
+        if (iPerfilRepository.existeEmail(dto.getEmail())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Ya existe un perfil con ese email"
+            );
+        }
+        if (iPerfilRepository.existeNombre(dto.getNombre())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Ya existe un perfil con ese nombre"
+            );
+        }
+
+        if (dto.getEstilos() == null ||
+                dto.getEstilos().isEmpty() ||
+                dto.getEstilos().size() > 5) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Un perfil debe tener entre 1 y 5 estilos"
+            );
+        }
+
         Perfil perfil = perfilMapper.toEntity(dto);
+
+        List<Estilos> estilos = new ArrayList<>();
+
+        for (Integer idEstilo : dto.getEstilos()) {
+
+            Estilos estilo = iEstilosRepository.findById(idEstilo)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.UNPROCESSABLE_ENTITY,
+                            "No existe un estilo con ID: " + idEstilo
+                    ));
+
+            estilos.add(estilo);
+        }
+
+        perfil.setEstilos(new java.util.HashSet<>(estilos));
+
         Perfil guardado = iPerfilRepository.save(perfil);
 
         return perfilMapper.toDto(guardado);
@@ -104,6 +140,7 @@ public class PerfilServicio {
 
     // Actualizar un perfil
 
+    // Actualizar un perfil
     @Transactional
     public PerfilRequestDTO update(Integer id, PerfilRequestDTO dto) {
 
@@ -112,6 +149,31 @@ public class PerfilServicio {
                         "No existe un perfil con ID: " + id
                 ));
 
+        if (iPerfilRepository.existeNombreDeOtroPerfil(dto.getNombre(), id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Ese nombre de usuario ya pertenece a otro perfil"
+            );
+        }
+
+        if (iPerfilRepository.existeEmailDeOtroPerfil(dto.getEmail(), id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Ese email ya pertenece a otro perfil"
+            );
+        }
+
+        // Comprobar que tiene entre 1 y 5 estilos el perfil
+        if (dto.getEstilos() == null ||
+                dto.getEstilos().isEmpty() ||
+                dto.getEstilos().size() > 5) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Un perfil debe tener entre 1 y 5 estilos"
+            );
+        }
+
         perfil.setApellido1(dto.getApellido1());
         perfil.setApellido2(dto.getApellido2());
         perfil.setCiudad(dto.getCiudad());
@@ -119,6 +181,22 @@ public class PerfilServicio {
         perfil.setFechanacimiento(dto.getFechanacimiento());
         perfil.setTalla(dto.getTalla());
         perfil.setEmail(dto.getEmail());
+
+
+        List<Estilos> estilos = new ArrayList<>();
+
+        for (Integer idEstilo : dto.getEstilos()) {
+
+            Estilos estilo = iEstilosRepository.findById(idEstilo)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.UNPROCESSABLE_ENTITY,
+                            "No existe un estilo con ID: " + idEstilo
+                    ));
+
+            estilos.add(estilo);
+        }
+
+        perfil.setEstilos(new java.util.HashSet<>(estilos));
 
         Perfil actualizado = iPerfilRepository.save(perfil);
 

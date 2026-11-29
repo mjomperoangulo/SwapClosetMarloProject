@@ -25,10 +25,12 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioServicio.getAll());
     }
 
-//    @GetMapping("/afines")
-//    public ResponseEntity<List<UsuarioDTO>> getAfines() {
-//        return ResponseEntity.ok(usuarioServicio.getAfines());
-//    }
+    @GetMapping("/{id}")
+    public ResponseEntity<UsuarioDTO> getById(@PathVariable Integer id) {
+        return ResponseEntity.ok(usuarioServicio.getById(id));
+    }
+
+
 
     @PostMapping
     public ResponseEntity<UsuarioDTO> create(
@@ -38,7 +40,7 @@ public class UsuarioController {
 
     @PutMapping("/{id}")
     public ResponseEntity<UsuarioDTO> update(
-            @PathVariable Integer id,
+            @RequestParam Integer id,
             @RequestBody UsuarioDTO dto) {
         return ResponseEntity.ok(usuarioServicio.update(id, dto));
     }

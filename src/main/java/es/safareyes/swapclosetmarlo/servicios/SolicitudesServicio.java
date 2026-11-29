@@ -9,12 +9,14 @@ import es.safareyes.swapclosetmarlo.repositorios.IPerfilRepository;
 import es.safareyes.swapclosetmarlo.repositorios.IPrendaRepository;
 import es.safareyes.swapclosetmarlo.repositorios.ISolicitudesRepository;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.List;
 
 @Service
@@ -187,7 +189,7 @@ public class SolicitudesServicio {
     // Actualizar una solicitud (RN-07)
     @Transactional
     public SolicitudesRequestDTO update(
-            Integer id, SolicitudesRequestDTO dto) {
+            Integer id,Integer idPerfil, SolicitudesRequestDTO dto) {
 
 
 
@@ -196,12 +198,51 @@ public class SolicitudesServicio {
                         "No existe una solicitud con ID: " + id
                 ));
 
-        if (dto.getEstadoSolicitud() == estadoSolicitud.finalizada
-                && solicitud.getEstadoSolicitud() != estadoSolicitud.Aceptado) {
+        estadoSolicitud estadoActual = solicitud.getEstadoSolicitud();
+        estadoSolicitud estadoNuevo = dto.getEstadoSolicitud();
 
-            throw new SolicitudNoValida(
-                    "Solo se pueden finalizar solicitudes aceptadas"
-            );
+        if(estadoNuevo == null){
+            throw new SolicitudNoValida("Tienes que decir el nuevo estado");
+        }
+
+        if (estadoActual == estadoSolicitud.Pendiente) {
+
+            if (estadoNuevo == estadoSolicitud.Aceptado
+                    || estadoNuevo == estadoSolicitud.Rechazado) {
+
+                if (!solicitud.getReceptor().getId().equals(idPerfil)) {
+                    throw new SolicitudNoValida(
+                            "Solo el propietario puede aceptar o rechazar"
+                    );
+                }
+
+            } else if (estadoNuevo == estadoSolicitud.Cancelada) {
+
+                if (!solicitud.getEmisor().getId().equals(idPerfil)) {
+                    throw new SolicitudNoValida(
+                            "Solo el solicitante puede cancelar"
+                    );
+                }
+
+            } else {
+                throw new SolicitudNoValida("Transición de estado no permitida");
+            }
+
+        } else if (estadoActual == estadoSolicitud.Aceptado
+                || estadoActual == estadoSolicitud.Retrasada) {
+
+            if (estadoNuevo != estadoSolicitud.finalizada) {
+                throw new SolicitudNoValida("Transición de estado no permitida");
+            }
+
+            if (!solicitud.getReceptor().getId().equals(idPerfil)) {
+                throw new SolicitudNoValida(
+                        "Solo la propietaria puede finalizar la solicitud"
+                );
+            }
+
+        } else {
+            throw new SolicitudNoValida("Transición de estado no permitida");
         }
 
         solicitud.setFechainicio(dto.getFechainicio());
@@ -283,4 +324,179 @@ public class SolicitudesServicio {
 
         iSolicitudesRepository.deleteById(id);
     }
+
+    // Hace el cambio de solicitudes aceptadas a retrasadas porque ya ha pasado el tiempo
+    @Scheduled(fixedRate = 60000) //es para hacer una comprobacion cada 60 segundos cuyo estado sea aceptado y comprueba si su fechafin a pasado, si es asi lo cambia a retrasada
+    @Transactional
+    public void actualizarSolicitudesRetrasadas() {
+
+        List<Solicitudes> solicitudes =
+                iSolicitudesRepository.buscarSolicitudesRetrasadas(
+                        estadoSolicitud.Aceptado
+                );
+
+        for (Solicitudes s : solicitudes) {
+            s.setEstadoSolicitud(estadoSolicitud.Retrasada);
+            iSolicitudesRepository.save(s);
+        }
+    }
+
+    // Cada 7 dias cambia las solicitudes pendientes a caducadas.
+    @Scheduled(fixedRate = 60000)
+    @Transactional
+    public void actualizarSolicitudesCaducadas() {
+
+        Date fechaLimite = new Date(System.currentTimeMillis() - (7L * 24 * 60 * 60 * 1000));
+
+        List<Solicitudes> solicitudes =
+                iSolicitudesRepository.buscarSolicitudesCaducadas(
+                        estadoSolicitud.Pendiente,
+                        fechaLimite
+                );
+
+        for (Solicitudes s : solicitudes) {
+            s.setEstadoSolicitud(estadoSolicitud.Caducada);
+            iSolicitudesRepository.save(s);
+        }
+    }
+
+
+    // Para el uso de Patch creamos otro servicio
+    @Transactional
+    public SolicitudesRequestDTO cambiarEstado(
+            Integer id, Integer idPerfil, SolicitudesRequestDTO dto) {
+
+        Solicitudes solicitud = iSolicitudesRepository.findById(id)
+                .orElseThrow(() -> new SolicitudesNoEncontrada(
+                        "No existe una solicitud con ese ID"
+                ));
+
+        estadoSolicitud estadoActual = solicitud.getEstadoSolicitud();
+        estadoSolicitud estadoNuevo = dto.getEstadoSolicitud();
+
+        if (estadoNuevo == null) {
+            throw new SolicitudNoValida("Debes indicar el nuevo estado");
+        }
+
+        if (estadoActual == estadoSolicitud.Pendiente) {
+
+            if (estadoNuevo == estadoSolicitud.Aceptado
+                    || estadoNuevo == estadoSolicitud.Rechazado) {
+
+                if (!solicitud.getReceptor().getId().equals(idPerfil)) {
+                    throw new SolicitudNoValida(
+                            "Solo el propietario puede aceptar o rechazar"
+                    );
+                }
+
+            } else if (estadoNuevo == estadoSolicitud.Cancelada) {
+
+                if (!solicitud.getEmisor().getId().equals(idPerfil)) {
+                    throw new SolicitudNoValida(
+                            "Solo el solicitante puede cancelar"
+                    );
+                }
+
+            } else {
+                throw new SolicitudNoValida(
+                        "Transición de estado no permitida"
+                );
+            }
+
+        } else if (estadoActual == estadoSolicitud.Aceptado
+                || estadoActual == estadoSolicitud.Retrasada) {
+
+            if (estadoNuevo != estadoSolicitud.finalizada) {
+                throw new SolicitudNoValida(
+                        "Transición de estado no permitida"
+                );
+            }
+
+            if (!solicitud.getReceptor().getId().equals(idPerfil)) {
+                throw new SolicitudNoValida(
+                        "Solo el propietario puede finalizar la solicitud"
+                );
+            }
+
+        } else {
+            throw new SolicitudNoValida(
+                    "No se puede cambiar el estado de esta solicitud"
+            );
+        }
+
+        // Si se acepta la solicitud
+        if (estadoNuevo == estadoSolicitud.Aceptado) {
+
+            List<Prenda> prendas =
+                    iPrendaRepository.buscarPrendasPorSolicitud(id);
+
+            for (Prenda prenda : prendas) {
+
+                List<Solicitudes> pendientes =
+                        iSolicitudesRepository.buscarSolicitudesPendientes(
+                                prenda.getId()
+                        );
+
+                for (Solicitudes pendiente : pendientes) {
+
+                    // No rechazar la propia solicitud
+                    if (!pendiente.getId().equals(id)) {
+                        pendiente.setEstadoSolicitud(estadoSolicitud.Rechazado);
+                        iSolicitudesRepository.save(pendiente);
+                    }
+                }
+
+                if (prenda.getTipo() == 1) {
+                    prenda.setEstado(Estado.Reservada);
+                } else if (prenda.getTipo() == 2) {
+                    prenda.setEstado(Estado.prestada);
+                }
+
+                iPrendaRepository.save(prenda);
+            }
+        }
+
+        // Si se finaliza la solicitud
+        if (estadoNuevo == estadoSolicitud.finalizada) {
+
+            List<Prenda> prendas =
+                    iPrendaRepository.buscarPrendasPorSolicitud(id);
+
+            for (Prenda prenda : prendas) {
+
+                // En los intercambios se cambia la propiedad de las prendas
+                if (prenda.getTipo() == 1) {
+
+                    if (prenda.getPerfil().getId()
+                            .equals(solicitud.getReceptor().getId())) {
+
+                        prenda.setPerfil(solicitud.getEmisor());
+
+                    } else if (prenda.getPerfil().getId()
+                            .equals(solicitud.getEmisor().getId())) {
+
+                        prenda.setPerfil(solicitud.getReceptor());
+                    }
+                }
+
+                prenda.setEstado(Estado.disponible);
+                iPrendaRepository.save(prenda);
+            }
+        }
+
+        // Guardar el nuevo estado
+        solicitud.setEstadoSolicitud(estadoNuevo);
+
+        Solicitudes actualizada = iSolicitudesRepository.save(solicitud);
+
+        return solicitudesMapper.toDto(actualizada);
+    }
+
+
+
+
+
+
+
+
 }

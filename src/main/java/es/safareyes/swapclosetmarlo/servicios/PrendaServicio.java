@@ -1,6 +1,7 @@
 
 package es.safareyes.swapclosetmarlo.servicios;
 
+import es.safareyes.swapclosetmarlo.dtos.ActividadInformeDTO;
 import es.safareyes.swapclosetmarlo.dtos.PrendaDetalleDTO;
 import es.safareyes.swapclosetmarlo.dtos.PrendaRequestDTO;
 import es.safareyes.swapclosetmarlo.errores.PrendaNoAutorizada;
@@ -17,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
-
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.List;
 
 @Service
@@ -104,6 +108,8 @@ public class PrendaServicio {
         Categoria categoria = iCategoriaRepository.findById(idCategoria)
                         .orElseThrow(() -> new RuntimeException("No existe ese categoria"));
 
+        validarTalla(dto.getTalla(), idCategoria);
+
         prenda.setPerfil(perfil);
         prenda.setCategoria(categoria);
 
@@ -125,9 +131,13 @@ public class PrendaServicio {
                         "No existe una prenda con ID: " + id
                 ));
 
+        validarTalla(dto.getTalla(), prenda.getCategoria().getId());
+
         if (!prenda.getPerfil().getId().equals(idPerfil)) {
             throw new PrendaNoAutorizada("No puedes modificar una prenda que no es tuya");
         }
+
+
 
 
 
@@ -190,7 +200,62 @@ public class PrendaServicio {
         );
     }
 
+    private void validarTalla(String talla, Integer idCategoria) {
 
+        boolean valida = false;
+
+        if (talla == null) {
+            valida = false;
+        } else if (idCategoria == 1 || idCategoria == 3) {
+            valida = talla.equals("XS") || talla.equals("S") || talla.equals("M") || talla.equals("L") || talla.equals("XL") || talla.equals("XXL");
+        } else if (idCategoria == 2 || idCategoria == 4) {
+            try {
+                int numero = Integer.parseInt(talla);
+
+                if (idCategoria == 2) {
+                    valida = numero >= 34 && numero <= 50;
+                } else {
+                    valida = numero >= 35 && numero <= 46;
+                }
+            } catch (NumberFormatException e) {
+                valida = false;
+            }
+        }
+
+        if (!valida) { //para que nos suelte un error especifico
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, "La talla no es válida para esta categoría");
+        }
+    }
+
+
+
+
+    public List<ActividadInformeDTO> consultarActividad(
+            LocalDate desde,
+            LocalDate hasta) {
+
+        List<ActividadInformeView> resultados =
+                iPrendaRepository.consultarActividadPorCategoriaYMes(desde, hasta);
+
+        List<ActividadInformeDTO> lista = new ArrayList<>();
+
+        for (ActividadInformeView resultado : resultados) {
+
+            ActividadInformeDTO dto = new ActividadInformeDTO();
+
+            dto.setAnio(resultado.getAnio());
+            dto.setMes(resultado.getMes());
+            dto.setIdCategoria(resultado.getIdCategoria());
+            dto.setNombreCategoria(resultado.getNombreCategoria());
+            dto.setPublicaciones(resultado.getPublicaciones());
+            dto.setIntercambios(resultado.getIntercambios());
+            dto.setPrestamos(resultado.getPrestamos());
+
+            lista.add(dto);
+        }
+
+        return lista;
+    }
 
 
 

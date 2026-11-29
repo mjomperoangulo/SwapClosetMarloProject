@@ -38,8 +38,7 @@ public class PerfilController {
 
     // POST: crear un perfil
     @PostMapping
-    @Valid
-    @ResponseStatus(HttpStatus.CREATED)
+    @Valid @ResponseStatus(HttpStatus.CREATED)
     public PerfilRequestDTO create(
             @RequestBody PerfilRequestDTO dto) {
         return perfilServicio.create(dto);

@@ -173,7 +173,73 @@ public interface IPrendaRepository extends JpaRepository<Prenda, Integer>, JpaSp
 
 
 
+    @Query(value = """
+    WITH actividad AS (
 
+        -- Publicaciones
+        SELECT
+            EXTRACT(YEAR FROM p.fecha_publicacion)::INTEGER AS anio,
+            EXTRACT(MONTH FROM p.fecha_publicacion)::INTEGER AS mes,
+            p.id_categoria AS id_categoria,
+            1::BIGINT AS publicaciones,
+            0::BIGINT AS intercambios,
+            0::BIGINT AS prestamos
+        FROM swapcloset.prenda p
+        WHERE p.fecha_publicacion IS NOT NULL
+          AND p.estado NOT IN ('Borrador', 'Retirada')
+          AND p.fecha_publicacion >= CAST(:desde AS DATE)
+          AND p.fecha_publicacion < CAST(:hasta AS DATE) + INTERVAL '1 day'
+
+        UNION ALL
+
+        -- Intercambios y préstamos finalizados
+        SELECT
+            EXTRACT(YEAR FROM s.fecha_creacion)::INTEGER AS anio,
+            EXTRACT(MONTH FROM s.fecha_creacion)::INTEGER AS mes,
+            p.id_categoria AS id_categoria,
+            0::BIGINT AS publicaciones,
+            CASE WHEN p.tipo = 1 THEN 1 ELSE 0 END AS intercambios,
+            CASE WHEN p.tipo = 2 THEN 1 ELSE 0 END AS prestamos
+        FROM swapcloset.solicitudes s
+        JOIN (
+            SELECT DISTINCT
+                sr.id_solicitud,
+                p.id_categoria,
+                p.tipo
+            FROM swapcloset.se_relaciona sr
+            JOIN swapcloset.prenda p
+                ON p.id = sr.id_prenda
+        ) p ON p.id_solicitud = s.id
+        WHERE s.estado = 'finalizada'
+          AND s.fecha_creacion >= CAST(:desde AS DATE)
+          AND s.fecha_creacion < CAST(:hasta AS DATE) + INTERVAL '1 day'
+    )
+
+    SELECT
+        a.anio AS "anio",
+        a.mes AS "mes",
+        c.id AS "idCategoria",
+        c.nombre AS "nombreCategoria",
+        SUM(a.publicaciones) AS "publicaciones",
+        SUM(a.intercambios) AS "intercambios",
+        SUM(a.prestamos) AS "prestamos"
+    FROM actividad a
+    JOIN swapcloset.categoria c
+        ON c.id = a.id_categoria
+    GROUP BY
+        a.anio,
+        a.mes,
+        c.id,
+        c.nombre
+    ORDER BY
+        a.anio,
+        a.mes,
+        c.nombre
+    """, nativeQuery = true)
+    List<ActividadInformeView> consultarActividadPorCategoriaYMes(
+            @Param("desde") java.time.LocalDate desde,
+            @Param("hasta") java.time.LocalDate hasta
+    );
 
 
 

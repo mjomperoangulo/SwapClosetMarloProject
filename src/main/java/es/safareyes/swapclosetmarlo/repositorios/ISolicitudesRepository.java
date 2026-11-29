@@ -1,11 +1,13 @@
 package es.safareyes.swapclosetmarlo.repositorios;
 
 import es.safareyes.swapclosetmarlo.modelos.Solicitudes;
+import es.safareyes.swapclosetmarlo.modelos.estadoSolicitud;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Date;
 import java.util.List;
 
 public interface ISolicitudesRepository extends JpaRepository<Solicitudes,Integer> {
@@ -117,10 +119,25 @@ public interface ISolicitudesRepository extends JpaRepository<Solicitudes,Intege
     );
 
 
+    @Query("""
+    SELECT s FROM Solicitudes s
+    WHERE s.estadoSolicitud = :estado
+    AND s.fechafin < CURRENT_DATE
+        """)
+    List<Solicitudes> buscarSolicitudesRetrasadas(
+            @Param("estado") estadoSolicitud estado
+    );
 
 
-
-
+    @Query("""
+    SELECT s FROM Solicitudes s
+    WHERE s.estadoSolicitud = :estado
+    AND s.fechaCreacion < :fechaLimite
+    """)
+    List<Solicitudes> buscarSolicitudesCaducadas(
+            @Param("estado") estadoSolicitud estado,
+            @Param("fechaLimite") Date fechaLimite
+    );
 
 
 

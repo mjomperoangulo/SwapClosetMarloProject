@@ -52,8 +52,9 @@ public class SolicitudesController {
     @PutMapping("/{id}")
     public ResponseEntity<SolicitudesRequestDTO> update(
             @PathVariable Integer id,
+            @RequestParam Integer idPerfil,
             @RequestBody SolicitudesRequestDTO dto) {
-        return ResponseEntity.ok(solicitudesServicio.update(id, dto));
+        return ResponseEntity.ok(solicitudesServicio.update(id,idPerfil, dto));
     }
 
     @DeleteMapping("/{id}")
@@ -65,8 +66,9 @@ public class SolicitudesController {
     @PatchMapping("/{id}/estado")
     public ResponseEntity<SolicitudesRequestDTO> updateEstado(
             @PathVariable Integer id,
+            @RequestParam Integer idPerfil,
             @RequestBody SolicitudesRequestDTO dto){
-        return ResponseEntity.ok(solicitudesServicio.update(id, dto));
+        return ResponseEntity.ok(solicitudesServicio.cambiarEstado(id,idPerfil, dto));
     }
 
 

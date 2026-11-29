@@ -6,5 +6,4 @@ import lombok.Data;
 public class RegistroUsuarioDTO {
     private String nombre;
     private String contraseña;
-
 }

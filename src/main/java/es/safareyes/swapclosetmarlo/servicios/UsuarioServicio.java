@@ -47,6 +47,8 @@ public class UsuarioServicio {
     // Crear un usuario
     @Transactional
     public UsuarioDTO create(RegistroUsuarioDTO dto) {
+
+
         Usuario usuario = usuarioMapper.toEntity(dto);
 
         Usuario guardado = usuarioRepository.save(usuario);
@@ -81,4 +83,6 @@ public class UsuarioServicio {
 
         usuarioRepository.deleteById(id);
     }
+
+
 }

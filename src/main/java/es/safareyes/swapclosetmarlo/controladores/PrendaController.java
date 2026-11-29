@@ -33,9 +33,7 @@ public class PrendaController {
             @RequestParam(required = false) Integer tipo,
             @PageableDefault(size = 10) Pageable pageable) {
 
-        return prendaServicio.buscarPrendas(
-                idCategoria, talla, estado, idEstilo, ciudad, tipo, pageable
-        );
+        return prendaServicio.buscarPrendas(idCategoria, talla, estado, idEstilo, ciudad, tipo, pageable);
     }
 
     // Endpoint 2
