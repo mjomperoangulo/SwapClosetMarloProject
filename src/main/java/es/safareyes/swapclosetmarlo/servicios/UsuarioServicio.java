@@ -8,6 +8,9 @@ import es.safareyes.swapclosetmarlo.mappers.UsuarioMapper;
 import es.safareyes.swapclosetmarlo.modelos.Usuario;
 import es.safareyes.swapclosetmarlo.repositorios.IUsuarioRepository;
 
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +18,7 @@ import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
-public class UsuarioServicio {
+public class UsuarioServicio implements UserDetailsService {
 
     private final IUsuarioRepository usuarioRepository;
     private final UsuarioMapper usuarioMapper;
@@ -85,4 +88,8 @@ public class UsuarioServicio {
     }
 
 
+    @Override
+    public UserDetails loadUserByUsername(String nombre) throws UsernameNotFoundException {
+        return usuarioRepository.findUsuarioRepositorioByNombreEqualsIgnoreCase(nombre);
+    }
 }
