@@ -1,10 +1,14 @@
 
 package es.safareyes.swapclosetmarlo.controladores;
 
+import es.safareyes.swapclosetmarlo.dtos.LoginUsuarioDTO;
 import es.safareyes.swapclosetmarlo.dtos.RegistroUsuarioDTO;
+import es.safareyes.swapclosetmarlo.dtos.TokenDTO;
 import es.safareyes.swapclosetmarlo.dtos.UsuarioDTO;
 import es.safareyes.swapclosetmarlo.servicios.UsuarioServicio;
 
+import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,13 +16,24 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/usuarios")
+@AllArgsConstructor
 public class UsuarioController {
 
     private final UsuarioServicio usuarioServicio;
 
-    public UsuarioController(UsuarioServicio usuarioServicio) {
-        this.usuarioServicio = usuarioServicio;
+    @PostMapping("/registro")
+    public void registrarUsuario(@Valid @RequestBody RegistroUsuarioDTO dto){
+        usuarioServicio.registrarUsuario(dto);
     }
+
+    @PostMapping("/login")
+    public TokenDTO login(@Valid @RequestBody LoginUsuarioDTO dto){
+        return usuarioServicio.login(dto);
+
+
+
+    }
+
 
     @GetMapping
     public ResponseEntity<List<UsuarioDTO>> getAll() {

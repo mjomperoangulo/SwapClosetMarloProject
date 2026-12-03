@@ -1,6 +1,7 @@
 package es.safareyes.swapclosetmarlo.dtos;
 
 
+import es.safareyes.swapclosetmarlo.modelos.Rol;
 import lombok.Data;
 
 
@@ -13,7 +14,7 @@ public class UsuarioDTO {
     private String nombre;
 
 
-    private String rol;
+    private Rol rol;
 
 
 }

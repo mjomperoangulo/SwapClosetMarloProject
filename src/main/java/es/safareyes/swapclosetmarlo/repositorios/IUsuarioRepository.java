@@ -5,7 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface IUsuarioRepository extends JpaRepository<Usuario,Integer> {
 
-    IUsuarioRepository findUsuarioRepositorioByNombreEqualsIgnoreCase(String nombre);
+    Usuario findUsuarioRepositorioByNombreEqualsIgnoreCase(String nombre);
 
+    Boolean existsByNombreEqualsIgnoreCase(String nombre);
 
 }

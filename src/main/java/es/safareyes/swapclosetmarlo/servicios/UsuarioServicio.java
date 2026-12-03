@@ -1,16 +1,21 @@
 
 package es.safareyes.swapclosetmarlo.servicios;
 
+import es.safareyes.swapclosetmarlo.dtos.LoginUsuarioDTO;
 import es.safareyes.swapclosetmarlo.dtos.RegistroUsuarioDTO;
+import es.safareyes.swapclosetmarlo.dtos.TokenDTO;
 import es.safareyes.swapclosetmarlo.dtos.UsuarioDTO;
 import es.safareyes.swapclosetmarlo.errores.UsuarioNoEncontrado;
 import es.safareyes.swapclosetmarlo.mappers.UsuarioMapper;
+import es.safareyes.swapclosetmarlo.modelos.Rol;
 import es.safareyes.swapclosetmarlo.modelos.Usuario;
 import es.safareyes.swapclosetmarlo.repositorios.IUsuarioRepository;
 
+import es.safareyes.swapclosetmarlo.seguridad.JWTService;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +27,16 @@ public class UsuarioServicio implements UserDetailsService {
 
     private final IUsuarioRepository usuarioRepository;
     private final UsuarioMapper usuarioMapper;
+    private final PasswordEncoder passwordEncoder;
+    private final JWTService jwtService;
 
     public UsuarioServicio(
             IUsuarioRepository usuarioRepository,
-            UsuarioMapper usuarioMapper) {
+            UsuarioMapper usuarioMapper, PasswordEncoder passwordEncoder, JWTService jwtService) {
         this.usuarioRepository = usuarioRepository;
         this.usuarioMapper = usuarioMapper;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     // Obtener todos los usuarios
@@ -92,4 +101,45 @@ public class UsuarioServicio implements UserDetailsService {
     public UserDetails loadUserByUsername(String nombre) throws UsernameNotFoundException {
         return usuarioRepository.findUsuarioRepositorioByNombreEqualsIgnoreCase(nombre);
     }
+
+
+    public void registrarUsuario(RegistroUsuarioDTO dto){
+
+        if(usuarioRepository.existsByNombreEqualsIgnoreCase(dto.getNombre())){
+            throw new UsuarioNoEncontrado("Ya hay un usuario con ese email");
+        }
+
+
+        Usuario nuevoUsuario = usuarioMapper.toEntity(dto);
+        nuevoUsuario.setContraseña(passwordEncoder.encode(dto.getContraseña()));
+        nuevoUsuario.setActivo(true);
+        nuevoUsuario.setRol(Rol.Usuario);
+
+        usuarioRepository.save(nuevoUsuario);
+
+    }
+
+
+    public TokenDTO login(LoginUsuarioDTO dto){
+
+       Usuario usuario = usuarioRepository.findUsuarioRepositorioByNombreEqualsIgnoreCase(dto.getNombre());
+
+        if(usuario != null){
+
+            //Comprobar que las contraseñas coinciden
+            if(passwordEncoder.matches(dto.getContraseña(), usuario.getPassword())){
+                String token = jwtService.generar(usuario);
+
+                return new TokenDTO(token);
+            }
+
+
+        }
+        return new TokenDTO("No se ha podido generar el Token");
+
+    }
+
+
+
+
 }

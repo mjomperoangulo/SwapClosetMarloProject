@@ -17,7 +17,9 @@ public interface UsuarioMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "rol", ignore = true)
     @Mapping(target = "perfil", ignore = true)
+    @Mapping(target="password", ignore=true)
     Usuario toEntity(RegistroUsuarioDTO dto);
 
     List<UsuarioDTO> toDTOList(List<Usuario> usuarios);
+
 }
