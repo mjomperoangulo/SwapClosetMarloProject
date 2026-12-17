@@ -49,7 +49,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/usuario/**").permitAll()
                         .requestMatchers( "/Valoraciones/**").hasAuthority("ADMIN")
-                        .anyRequest().authenticated())
+                        .anyRequest().permitAll())
                 .addFilterBefore(
                         new es.safareyes.swapclosetmarlo.seguridad.JWTAuthenticationFilter(jwtService, usuarioServicio),
                         UsernamePasswordAuthenticationFilter.class)

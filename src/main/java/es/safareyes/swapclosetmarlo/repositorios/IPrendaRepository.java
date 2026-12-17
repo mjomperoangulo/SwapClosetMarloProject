@@ -167,6 +167,16 @@ public interface IPrendaRepository extends JpaRepository<Prenda, Integer>, JpaSp
             Pageable pageable
     );
 
+    @Query("""
+    SELECT
+        f.id AS id,
+        f.url AS url,
+        f.prenda.id AS idPrenda
+    FROM FotoPrenda f
+    WHERE f.prenda.id IN :ids
+    """)
+    List<FotoPrendaView> buscarFotosPorPrendas(@Param("ids") List<Integer> ids);
+
 
     List<Prenda> findByPerfil_IdAndEstadoNotIn(Integer idPerfil, List<Estado> estados);
 

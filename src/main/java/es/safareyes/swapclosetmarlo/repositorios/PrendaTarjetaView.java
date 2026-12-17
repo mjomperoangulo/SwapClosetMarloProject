@@ -4,6 +4,7 @@ package es.safareyes.swapclosetmarlo.repositorios;
 import es.safareyes.swapclosetmarlo.modelos.Estado;
 
 import java.util.Date;
+import java.util.List;
 
 public interface PrendaTarjetaView {
 
@@ -20,4 +21,6 @@ public interface PrendaTarjetaView {
     Estado getEstado();
 
     Date getFechaPublicacion();
+
+    List<FotoPrendaView> getFotos();
 }

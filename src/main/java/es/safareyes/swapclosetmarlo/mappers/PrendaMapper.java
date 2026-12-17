@@ -1,10 +1,7 @@
 
 package es.safareyes.swapclosetmarlo.mappers;
 
-import es.safareyes.swapclosetmarlo.dtos.FotoPrendaResponseDTO;
-import es.safareyes.swapclosetmarlo.dtos.PerfilDetalleDTO;
-import es.safareyes.swapclosetmarlo.dtos.PrendaDetalleDTO;
-import es.safareyes.swapclosetmarlo.dtos.PrendaRequestDTO;
+import es.safareyes.swapclosetmarlo.dtos.*;
 import es.safareyes.swapclosetmarlo.modelos.FotoPrenda;
 import es.safareyes.swapclosetmarlo.modelos.Perfil;
 import es.safareyes.swapclosetmarlo.modelos.Prenda;
@@ -29,7 +26,7 @@ public interface PrendaMapper {
 
     PerfilDetalleDTO toPerfilDTO(Perfil perfil);
 
-
+    PrendaResponseDTO toResponseDTO(Prenda prenda);
 
 
 
