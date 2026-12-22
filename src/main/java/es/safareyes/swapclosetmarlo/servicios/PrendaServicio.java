@@ -4,6 +4,7 @@ package es.safareyes.swapclosetmarlo.servicios;
 import es.safareyes.swapclosetmarlo.dtos.ActividadInformeDTO;
 import es.safareyes.swapclosetmarlo.dtos.PrendaDetalleDTO;
 import es.safareyes.swapclosetmarlo.dtos.PrendaRequestDTO;
+import es.safareyes.swapclosetmarlo.dtos.PrendaTarjetaDTO;
 import es.safareyes.swapclosetmarlo.errores.PrendaNoAutorizada;
 import es.safareyes.swapclosetmarlo.errores.PrendaNoEncontrada;
 import es.safareyes.swapclosetmarlo.mappers.PrendaMapper;
@@ -162,6 +163,8 @@ public class PrendaServicio {
                 ));
 
         // Comprobar que la prenda tiene que pertenecer al perfil
+        System.out.println("PERFIL PROPIETARIO: " + prenda.getPerfil().getId());
+        System.out.println("PERFIL QUE BORRA: " + idPerfil);
         if (!prenda.getPerfil().getId().equals(idPerfil)) {
             throw new PrendaNoAutorizada(
                     "No puedes retirar una prenda que no es tuya"
@@ -180,7 +183,7 @@ public class PrendaServicio {
 
 
 
-    public Page<PrendaTarjetaView> buscarPrendas(
+    public Page<PrendaTarjetaDTO> buscarPrendas(
             Integer idCategoria,
             String talla,
             Estado estado,
@@ -189,7 +192,7 @@ public class PrendaServicio {
             Integer tipo,
             Pageable pageable) {
 
-        return iPrendaRepository.buscarPrendas(
+        Page<PrendaTarjetaView> pagina = iPrendaRepository.buscarPrendas(
                 idCategoria,
                 talla,
                 estado,
@@ -198,6 +201,25 @@ public class PrendaServicio {
                 tipo,
                 pageable
         );
+        return pagina.map(prenda -> {
+
+            PrendaTarjetaDTO dto = new PrendaTarjetaDTO();
+
+            dto.setId(prenda.getId());
+            dto.setNombre(prenda.getNombre());
+            dto.setTalla(prenda.getTalla());
+            dto.setMarca(prenda.getMarca());
+            dto.setTipo(prenda.getTipo());
+            dto.setEstado(prenda.getEstado());
+            dto.setFechaPublicacion(prenda.getFechaPublicacion());
+
+            List<FotoPrendaView> fotos =
+                    iPrendaRepository.buscarFotosPorPrenda(prenda.getId());
+
+            dto.setFotos(fotos);
+
+            return dto;
+        });
     }
 
     private void validarTalla(String talla, Integer idCategoria) {

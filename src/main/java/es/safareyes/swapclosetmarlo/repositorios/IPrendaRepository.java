@@ -178,6 +178,19 @@ public interface IPrendaRepository extends JpaRepository<Prenda, Integer>, JpaSp
     List<FotoPrendaView> buscarFotosPorPrendas(@Param("ids") List<Integer> ids);
 
 
+    @Query("""
+    SELECT
+        f.id AS id,
+        f.url AS url
+    FROM FotoPrenda f
+    WHERE f.prenda.id = :idPrenda
+    """)
+    List<FotoPrendaView> buscarFotosPorPrenda(
+            @Param("idPrenda") Integer idPrenda
+    );
+
+
+
     List<Prenda> findByPerfil_IdAndEstadoNotIn(Integer idPerfil, List<Estado> estados);
 
 

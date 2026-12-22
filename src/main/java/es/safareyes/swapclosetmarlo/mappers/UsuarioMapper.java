@@ -12,6 +12,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface UsuarioMapper {
 
+    @Mapping(target = "idPerfil", source = "perfil.id")
     UsuarioDTO toDTO(Usuario usuario);
 
     @Mapping(target = "id", ignore = true)
@@ -21,5 +22,6 @@ public interface UsuarioMapper {
     Usuario toEntity(RegistroUsuarioDTO dto);
 
     List<UsuarioDTO> toDTOList(List<Usuario> usuarios);
+    
 
 }

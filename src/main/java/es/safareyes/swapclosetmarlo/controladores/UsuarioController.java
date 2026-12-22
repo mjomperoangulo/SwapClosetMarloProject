@@ -5,10 +5,12 @@ import es.safareyes.swapclosetmarlo.dtos.LoginUsuarioDTO;
 import es.safareyes.swapclosetmarlo.dtos.RegistroUsuarioDTO;
 import es.safareyes.swapclosetmarlo.dtos.TokenDTO;
 import es.safareyes.swapclosetmarlo.dtos.UsuarioDTO;
+import es.safareyes.swapclosetmarlo.modelos.Usuario;
 import es.safareyes.swapclosetmarlo.servicios.UsuarioServicio;
 
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +36,6 @@ public class UsuarioController {
 
     }
 
-
     @GetMapping
     public ResponseEntity<List<UsuarioDTO>> getAll() {
         return ResponseEntity.ok(usuarioServicio.getAll());
@@ -43,6 +44,14 @@ public class UsuarioController {
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioDTO> getById(@PathVariable Integer id) {
         return ResponseEntity.ok(usuarioServicio.getById(id));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UsuarioDTO> getMe(Authentication authentication) {
+
+        Usuario usuario = (Usuario) authentication.getPrincipal();
+
+        return ResponseEntity.ok(usuarioServicio.getById(usuario.getId()));
     }
 
 

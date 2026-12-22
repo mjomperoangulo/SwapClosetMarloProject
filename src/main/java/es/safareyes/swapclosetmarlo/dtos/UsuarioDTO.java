@@ -16,5 +16,7 @@ public class UsuarioDTO {
 
     private Rol rol;
 
+    private Integer idPerfil;
+
 
 }

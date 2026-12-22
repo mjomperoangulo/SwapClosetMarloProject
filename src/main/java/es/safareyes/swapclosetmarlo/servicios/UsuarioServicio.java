@@ -7,8 +7,10 @@ import es.safareyes.swapclosetmarlo.dtos.TokenDTO;
 import es.safareyes.swapclosetmarlo.dtos.UsuarioDTO;
 import es.safareyes.swapclosetmarlo.errores.UsuarioNoEncontrado;
 import es.safareyes.swapclosetmarlo.mappers.UsuarioMapper;
+import es.safareyes.swapclosetmarlo.modelos.Perfil;
 import es.safareyes.swapclosetmarlo.modelos.Rol;
 import es.safareyes.swapclosetmarlo.modelos.Usuario;
+import es.safareyes.swapclosetmarlo.repositorios.IPerfilRepository;
 import es.safareyes.swapclosetmarlo.repositorios.IUsuarioRepository;
 
 import es.safareyes.swapclosetmarlo.seguridad.JWTService;
@@ -22,18 +24,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional
 public class UsuarioServicio implements UserDetailsService {
 
     private final IUsuarioRepository usuarioRepository;
+    private final IPerfilRepository perfilRepository;
     private final UsuarioMapper usuarioMapper;
     private final PasswordEncoder passwordEncoder;
     private final JWTService jwtService;
 
     public UsuarioServicio(
-            IUsuarioRepository usuarioRepository,
+            IUsuarioRepository usuarioRepository, IPerfilRepository perfilRepository,
             UsuarioMapper usuarioMapper, PasswordEncoder passwordEncoder, JWTService jwtService) {
         this.usuarioRepository = usuarioRepository;
+        this.perfilRepository = perfilRepository;
         this.usuarioMapper = usuarioMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -108,6 +112,9 @@ public class UsuarioServicio implements UserDetailsService {
         if(usuarioRepository.existsByNombreEqualsIgnoreCase(dto.getNombre())){
             throw new UsuarioNoEncontrado("Ya hay un usuario con ese email");
         }
+        //Creamos el perfil vacio
+        Perfil perfil = new Perfil();
+        perfilRepository.save(perfil);
 
 
         Usuario nuevoUsuario = usuarioMapper.toEntity(dto);
@@ -115,6 +122,8 @@ public class UsuarioServicio implements UserDetailsService {
         nuevoUsuario.setActivo(true);
         nuevoUsuario.setRol(Rol.Usuario);
 
+        //Asociamos el perfil al usuario
+        nuevoUsuario.setPerfil(perfil);
         usuarioRepository.save(nuevoUsuario);
 
     }
@@ -122,9 +131,18 @@ public class UsuarioServicio implements UserDetailsService {
 
     public TokenDTO login(LoginUsuarioDTO dto){
 
-       Usuario usuario = usuarioRepository.findUsuarioRepositorioByNombreEqualsIgnoreCase(dto.getNombre());
+        System.out.println("NOMBRE RECIBIDO: " + dto.getNombre());
+
+
+        Usuario usuario = usuarioRepository.findUsuarioRepositorioByNombreEqualsIgnoreCase(dto.getNombre());
+
+        System.out.println("USUARIO ENCONTRADO: " + (usuario != null));
 
         if(usuario != null){
+
+            System.out.println("CONTRASEÑA CORRECTA: " +
+                    passwordEncoder.matches(dto.getContraseña(), usuario.getPassword()));
+
 
             //Comprobar que las contraseñas coinciden
             if(passwordEncoder.matches(dto.getContraseña(), usuario.getPassword())){

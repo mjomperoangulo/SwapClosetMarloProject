@@ -31,6 +31,9 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse respuesta,
                                     FilterChain cadena) throws ServletException, IOException {
         String cabecera = peticion.getHeader(HttpHeaders.AUTHORIZATION);
+        
+        System.out.println("PETICIÓN: " + peticion.getMethod() + " " + peticion.getRequestURI());
+        System.out.println("AUTHORIZATION: " + (cabecera != null && cabecera.startsWith(PREFIJO)));
         if (cabecera == null || !cabecera.startsWith(PREFIJO)) {
             cadena.doFilter(peticion, respuesta);
             return;
